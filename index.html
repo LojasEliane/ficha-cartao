@@ -329,6 +329,13 @@ fbq('set','autoConfig',false,'295289562919068');fbq('init','295289562919068');fb
   });
   $("#back").onclick=function(){show(step-1)};
   $("#wa").href="https://wa.me/554391738816?text="+encodeURIComponent("Olá! Acabei de enviar minha ficha do Cartão Lojas Eliane pelo site.");
+  // link por cidade (cartao.<loja>.lojaseliane.com.br chega aqui como ?loja=): já deixa a loja marcada
+  var LJ={carlopolis:"Carlópolis",siqueira:"Siqueira Campos",fartura:"Fartura",taguai:"Taguaí",barao:"Barão de Antonina"};
+  var lq=(/[?&]loja=([a-z]+)/.exec(location.search)||[])[1];
+  if(LJ.hasOwnProperty(lq)){
+    document.querySelector('input[name=loja][value="'+LJ[lq]+'"]').checked=true;
+    $("#lbl-loja").textContent="Sua loja é "+LJ[lq]+". Se precisar, escolha outra:";
+  }
   show(1);
 })();
 </script>
