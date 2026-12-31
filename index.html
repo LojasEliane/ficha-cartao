@@ -268,6 +268,25 @@ fbq('set','autoConfig',false,'295289562919068');fbq('init','295289562919068');fb
     if(!ok){var first=document.querySelector('[data-step="'+n+'"] [aria-invalid="true"]');if(first)first.focus()}
     return ok;
   }
+  // CPF que já tem ficha não preenche de novo. Se a consulta falhar, segue: o envio confere outra vez.
+  var JA="Você já preencheu sua ficha. Seus dados já estão com a loja!",vistos={};
+  function jaTem(){
+    var c=digits(v("cpf"));if(!cpfOk(c))return Promise.resolve(false);
+    if(!vistos[c]){
+      var fd=new FormData();fd.append("so_cpf","1");fd.append("cpf",c);
+      var espera=new Promise(function(res){setTimeout(function(){res(null)},6000)});
+      vistos[c]=Promise.race([fetch(PONTE,{method:"POST",body:fd}).then(function(r){return r.json()}).then(function(r){return r.ok?!!r.ja:null}).catch(function(){return null}),espera])
+        .then(function(j){if(j===null)delete vistos[c];return !!j});
+    }
+    return vistos[c].then(function(j){
+      if(j&&digits(v("cpf"))===c){var el=$("#cpf");el.setAttribute("aria-invalid","true");el.parentNode.querySelector(".msg").textContent=JA}
+      return j;
+    });
+  }
+  $("#cpf").addEventListener("input",function(){
+    this.removeAttribute("aria-invalid");this.parentNode.querySelector(".msg").textContent="";
+    if(digits(this.value).length===11)jaTem();
+  });
   function show(n){
     step=n;
     document.querySelectorAll(".stepbox").forEach(function(b){var on=+b.dataset.step===n;b.hidden=!on;b.style.display=on?"contents":"none"});
@@ -324,6 +343,11 @@ fbq('set','autoConfig',false,'295289562919068');fbq('init','295289562919068');fb
     e.preventDefault();
     if($("#next").disabled)return;
     if(!check(step))return;
+    if(step===1){
+      var b=$("#next");b.disabled=true;b.textContent="Só um instante...";
+      jaTem().then(function(j){b.disabled=false;b.textContent="Continuar";if(j){$("#cpf").focus();return}show(2);window.scrollTo(0,0)});
+      return;
+    }
     if(step<3){show(step+1);window.scrollTo(0,0);return}
     if(preparing){preparing.then(enviar)}else enviar();
   });
